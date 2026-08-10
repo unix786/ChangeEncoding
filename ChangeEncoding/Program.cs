@@ -13,7 +13,7 @@ namespace ChangeEncoding
                 string dir = @"E:\SupportedSolutions\";
                 Console.WriteLine($"Checking \"{dir}\"...");
                 var files = Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories);
-                bool addBom = false;
+                bool addBom = true;
                 bool convertNontargetFiles = true;
                 bool checkAndFixExistingUtfFiles = true;
 
@@ -119,6 +119,16 @@ namespace ChangeEncoding
             file.SetLength(file.Position);
         }
 
+        private static Encoding bigEndianUtf32;
+        internal static Encoding BigEndianUTF32
+        {
+            get
+            {
+                if (bigEndianUtf32 == null) bigEndianUtf32 = new UTF32Encoding(bigEndian: true, byteOrderMark: true);
+                return bigEndianUtf32;
+            }
+        }
+
         /// <summary>
         /// Detects the byte order mark of a file and returns an appropriate encoding for the file or <see langword="null"/>.
         /// <see cref="Stream.Position"/> gets restored to previous position after reading.
@@ -156,7 +166,7 @@ namespace ChangeEncoding
                     break;
                 case 0x00:
                     if (bytesRead > 3 && buffer[1] == 0x00 && buffer[2] == 0xFE && buffer[3] == 0xFF)
-                        throw new NotSupportedException("UTF-32 big-endian");
+                        return BigEndianUTF32;
                     break;
                 case 0x2B:
                     if (bytesRead > 2 && buffer[1] == 0x2f && buffer[2] == 0x76)
